@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.Networking;
 using System.Collections;
+using System.Net;
+using Unity.VisualScripting;
 
 // UnityWebRequest.Get example
 
@@ -14,6 +16,7 @@ public class Web : MonoBehaviour
         // A correct website page.
         StartCoroutine(GetRequest("http://localhost/UnityBackEnd/GetDate.php"));
         StartCoroutine(GetRequest("http://localhost/UnityBackEnd/GetUsers.php"));
+        StartCoroutine(Login("http://localhost/UnityBackEnd/Login.php", "saad", "1234"));
     }
 
     IEnumerator GetRequest(string uri)
@@ -38,6 +41,25 @@ public class Web : MonoBehaviour
                 case UnityWebRequest.Result.Success:
                     Debug.Log(pages[page] + ":\nReceived: " + webRequest.downloadHandler.text);
                     break;
+            }
+        }
+    }
+    IEnumerator Login(string uri, string username, string password)
+    {
+        WWWForm form = new WWWForm();
+        form.AddField("login_user", username);
+        form.AddField("login_pass", password);
+        using (UnityWebRequest www = UnityWebRequest.Post(uri, form))
+        {
+            yield return www.SendWebRequest();
+
+            if (www.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogError(www.error);
+            }
+            else
+            {
+                Debug.Log(www.downloadHandler.text);
             }
         }
     }
