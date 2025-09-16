@@ -1,84 +1,109 @@
 using UnityEngine;
 using UnityEngine.Networking;
 using System.Collections;
-using System.Net;
-using Unity.VisualScripting;
+using UnityEngine.Events;
+using TMPro;
 
-// UnityWebRequest.Get example
-
-// Access a website and use UnityWebRequest.Get to download a page.
-// Also try to download a non-existing page. Display the error.
+[System.Serializable]
+public class UserData
+{
+    public string username;
+    public string level;
+}
 
 public class Web : MonoBehaviour
 {
-    void Start()
-    {
-        // A correct website page.
-       /* StartCoroutine(GetRequest("http://localhost/UnityBackEnd/GetDate.php"));
-        StartCoroutine(GetRequest("http://localhost/UnityBackEnd/GetUsers.php"));*/
-        StartCoroutine(SetNewUser("http://localhost/UnityBackEnd/SetNewUser.php", "seif", "1234"));
-    }
+    [SerializeField] UnityEvent loginSucses;
+    [SerializeField] UnityEvent newUser;
+    [SerializeField] TMP_Text[] leaderboardTexts;
 
-    IEnumerator GetRequest(string uri)
+    public IEnumerator Login(string username, string password)
     {
-        using (UnityWebRequest webRequest = UnityWebRequest.Get(uri))
-        {
-            // Request and wait for the desired page.
-            yield return webRequest.SendWebRequest();
+        string url = "http://localhost/GameBackEnd/Login.php";
 
-            string[] pages = uri.Split('/');
-            int page = pages.Length - 1;
-
-            switch (webRequest.result)
-            {
-                case UnityWebRequest.Result.ConnectionError:
-                case UnityWebRequest.Result.DataProcessingError:
-                    Debug.LogError(pages[page] + ": Error: " + webRequest.error);
-                    break;
-                case UnityWebRequest.Result.ProtocolError:
-                    Debug.LogError(pages[page] + ": HTTP Error: " + webRequest.error);
-                    break;
-                case UnityWebRequest.Result.Success:
-                    Debug.Log(pages[page] + ":\nReceived: " + webRequest.downloadHandler.text);
-                    break;
-            }
-        }
-    }
-    IEnumerator Login(string uri, string username, string password)
-    {
         WWWForm form = new WWWForm();
-        form.AddField("login_user", username);
-        form.AddField("login_pass", password);
-        using (UnityWebRequest www = UnityWebRequest.Post(uri, form))
+        form.AddField("login_username", username);
+        form.AddField("login_password", password);
+
+        using (UnityWebRequest www = UnityWebRequest.Post(url, form))
         {
             yield return www.SendWebRequest();
 
             if (www.result != UnityWebRequest.Result.Success)
             {
-                Debug.LogError(www.error);
+                Debug.LogError("Error: " + www.error);
             }
             else
             {
-                Debug.Log(www.downloadHandler.text);
+                string response = www.downloadHandler.text.Trim();
+
+                if (response == "true")
+                {
+                    Debug.Log("Login success, loading leaderboard...");
+                    loginSucses.Invoke();
+                    yield return StartCoroutine(GetLeaderboard());
+                }
+                else
+                {
+                    Debug.Log("Login failed, show error UI here");
+                }
             }
         }
     }
-    IEnumerator SetNewUser(string uri, string username, string password)
+
+    public IEnumerator CreateNewUser(string username, string password)
     {
+        string url = "http://localhost/GameBackEnd/CreateNewUser.php";
+
         WWWForm form = new WWWForm();
-        form.AddField("login_user", username);
-        form.AddField("login_pass", password);
-        using (UnityWebRequest www = UnityWebRequest.Post(uri, form))
+        form.AddField("login_username", username);
+        form.AddField("login_password", password);
+
+        using (UnityWebRequest www = UnityWebRequest.Post(url, form))
         {
             yield return www.SendWebRequest();
 
             if (www.result != UnityWebRequest.Result.Success)
             {
-                Debug.LogError(www.error);
+                Debug.LogError("Error: " + www.error);
             }
             else
             {
-                Debug.Log(www.downloadHandler.text);
+                string response = www.downloadHandler.text.Trim();
+
+                if (response == "true")
+                {
+                    Debug.Log("Successfully inserted");
+                    newUser.Invoke();
+                }
+                else
+                {
+                    Debug.Log("Error inserting");
+                }
+            }
+        }
+    }
+
+    public IEnumerator GetLeaderboard()
+    {
+        string url = "http://localhost/GameBackEnd/GetLeaderboard.php";
+        UnityWebRequest www = UnityWebRequest.Get(url);
+        yield return www.SendWebRequest();
+
+        if (www.result != UnityWebRequest.Result.Success)
+        {
+            Debug.LogError("Error: " + www.error);
+        }
+        else
+        {
+            Debug.Log("Raw response: " + www.downloadHandler.text);
+
+            UserData[] users = JsonHelper.FromJson<UserData>(www.downloadHandler.text);
+
+            for (int i = 0; i < leaderboardTexts.Length && i < users.Length; i++)
+            {
+                leaderboardTexts[i].text =
+                    "User: " + users[i].username + " | Level: " + users[i].level;
             }
         }
     }
