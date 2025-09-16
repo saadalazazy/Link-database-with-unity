@@ -12,7 +12,8 @@ public class Web : MonoBehaviour
     void Start()
     {
         // A correct website page.
-        StartCoroutine(GetRequest("http://localhost/UnityBackEnd/index.php"));
+        StartCoroutine(GetRequest("http://localhost/UnityBackEnd/GetDate.php"));
+        StartCoroutine(GetRequest("http://localhost/UnityBackEnd/GetUsers.php"));
     }
 
     IEnumerator GetRequest(string uri)
